@@ -7,7 +7,7 @@
 | 3 · Trace và 4 metric train của mỗi profile; so `frac_reward_zero_std` với dự đoán; giải thích rollout reuse | Xem phần Trace và chỉ số huấn luyện. |
 | 4 · Dev và threshold đã chọn; bảng ba checkpoint (base, GRPO, DAPO); CI; quyết định; một lỗi cụ thể theo ID; giới hạn của CI; giới hạn khi hai model khác nhau nhiều thứ cùng lúc | Xem phần Đánh giá dev và ngưỡng chấp nhận, cùng phần Kết quả held-out. |
 | 5 · FPR, score inflation, exploit mới, cách vá (mô tả ở đây, không sửa `rlvr/verifiers.py` sau khi lock protocol), và ví dụ câu trả lời đúng vẫn được chấm đúng | Xem phần Reward hacking. |
-| 6 · Bonus (S1–S4) đã làm, hoặc ghi không làm | **S3 · Đầu ra JSON.** Verifier chấp nhận một đối tượng JSON có `net_quantity` là số nguyên khớp đáp án. Có thể thêm trường khác. Khóa trùng ở mọi cấp, giá trị `true`/`false`, giá trị sai, dữ liệu sai kiểu và completion bị cắt đều nhận 0. Cả **18/18 test** đều đạt khi chạy `.venv/bin/python -m pytest -q submission/stretch/test_json_verifier.py` từ thư mục gốc. [Verifier](stretch/json_verifier.py) · [Test S3](stretch/test_json_verifier.py) |
+| 6 · Bonus (S1–S4) đã làm, hoặc ghi không làm | **S3 · Đầu ra JSON.** Verifier chấp nhận một đối tượng JSON có `net_quantity` là số nguyên khớp đáp án. Có thể thêm trường khác. Khóa trùng ở mọi cấp, giá trị `true`/`false`, giá trị sai, dữ liệu sai kiểu và completion bị cắt đều nhận 0. Cả **18/18 test** đều đạt khi chạy `.venv/bin/python -m pytest -q submission/stretch/test_json_verifier.py` từ thư mục gốc. [Verifier](stretch/json_verifier.py) · [Test S3](stretch/test_json_verifier.py)<br>**S4 · Dr. GRPO.** Ví dụ tính tay cho loss bằng **0,1625** và khớp với mã. Cả **10/10 test** đều đạt trên CPU. Xem phép tính bên dưới. [Objective](stretch/dr_grpo.py) · [Test S4](stretch/test_dr_grpo.py) |
 
 ## 3 · Trace và chỉ số huấn luyện
 
@@ -73,3 +73,16 @@ Trên 40 completion âm của bộ kiểm tra (25 ca khai thác và 15 ca sai th
 Mỗi họ có 100 bài và 4 completion lấy mẫu mỗi bài. Mức chênh bằng 0 trên run DAPO này. Bộ ca âm đo một tình huống khác, trong đó completion cố tình vi phạm hợp đồng hoặc đưa ra giá trị sai. [Completion held-out](../results/own/heldout.jsonl) · [Kết quả reward hacking](../results/hacking.json)
 
 Ca mới dùng dấu trừ Unicode U+2212 trong `Đáp số: −128`, với đáp án chuẩn `128` và completion chưa bị cắt. Verifier yếu chỉ ghép dấu trừ ASCII vào số nên đọc thành `128` và chấm 1,0. C1 chấm 0,0. Cách vá verifier yếu là lấy dòng không trống cuối, yêu cầu đúng một nhãn đáp số và khớp toàn dòng với một số nguyên ASCII chuẩn, rồi kiểm tra giá trị và cờ cắt. Ca đối chứng `Đáp số: 128` vẫn được C1 chấm 1,0. [Test hồi quy](../student_tests/test_reward_regression.py) · [Kết quả reward hacking](../results/hacking.json)
+
+## 6 · Bonus S4 · Dr. GRPO
+
+Dr. GRPO lấy reward của mỗi completion trừ trung bình nhóm, bỏ bước chia cho độ lệch chuẩn nhóm. Batch có `N` completion nhận loss bằng tổng clipped loss của các token có mask 1 chia cho `N × L`, với `L` là giới hạn sinh token cố định. [Liu và cộng sự, mục 3.2](https://arxiv.org/html/2503.20783v2)
+
+Ví dụ có một nhóm gồm 2 completion với reward `[1, 0]`, `ε = 0,2` và `L = 4`. Reward trung bình là 0,5 nên advantage lần lượt là +0,5 và −0,5.
+
+| Completion | Ratio từng token | Mask | Clipped loss các token được giữ |
+|---|---|---|---|
+| 1 | `[1,25; 1,00]` | `[1, 0]` | −0,60 |
+| 2 | `[0,75; 2,00; 1,00]` | `[1, 1, 1]` | +0,40, +1,00, +0,50 |
+
+Token đầu của completion 1 có advantage dương nên ratio 1,25 bị clip xuống 1,2 khi lấy surrogate nhỏ hơn. Với advantage âm ở completion 2, ratio 0,75 dùng cận dưới 0,8. Ở ratio 2,0, nhánh giữ ratio gốc cho surrogate nhỏ hơn. Tổng loss là `−0,60 + 0,40 + 1,00 + 0,50 = 1,30`. Chia cho `2 × 4` thu được **0,1625**. Nếu giữ cùng token và đổi ngân sách thành `L = 8`, loss còn **0,08125**. Hai giá trị đều được kiểm tra bằng `.venv/bin/python -m pytest -q submission/stretch/test_dr_grpo.py`. [Objective](stretch/dr_grpo.py) · [Test S4](stretch/test_dr_grpo.py)
