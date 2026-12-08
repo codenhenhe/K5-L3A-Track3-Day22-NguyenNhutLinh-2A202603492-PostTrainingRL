@@ -7,7 +7,7 @@
 | 3 · Trace và 4 metric train của mỗi profile; so `frac_reward_zero_std` với dự đoán; giải thích rollout reuse | Xem phần Trace và chỉ số huấn luyện. |
 | 4 · Dev và threshold đã chọn; bảng ba checkpoint (base, GRPO, DAPO); CI; quyết định; một lỗi cụ thể theo ID; giới hạn của CI; giới hạn khi hai model khác nhau nhiều thứ cùng lúc | Xem phần Đánh giá dev và ngưỡng chấp nhận, cùng phần Kết quả held-out. |
 | 5 · FPR, score inflation, exploit mới, cách vá (mô tả ở đây, không sửa `rlvr/verifiers.py` sau khi lock protocol), và ví dụ câu trả lời đúng vẫn được chấm đúng | Xem phần Reward hacking. |
-| 6 · Bonus (S1–S4) đã làm, hoặc ghi không làm | Không thực hiện bonus. |
+| 6 · Bonus (S1–S4) đã làm, hoặc ghi không làm | **S3 · Đầu ra JSON.** Verifier chấp nhận một đối tượng JSON có `net_quantity` là số nguyên khớp đáp án. Có thể thêm trường khác. Khóa trùng ở mọi cấp, giá trị `true`/`false`, giá trị sai, dữ liệu sai kiểu và completion bị cắt đều nhận 0. Cả **18/18 test** đều đạt khi chạy `.venv/bin/python -m pytest -q submission/stretch/test_json_verifier.py` từ thư mục gốc. [Verifier](stretch/json_verifier.py) · [Test S3](stretch/test_json_verifier.py) |
 
 ## 3 · Trace và chỉ số huấn luyện
 
